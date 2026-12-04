@@ -1,0 +1,63 @@
+name: Build Windows EXEs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/build-windows.yml"
+      - "README.md"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/build-windows.yml"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build four .NET Framework applications
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build all four applications
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $projects = @(
+            @{ Name = "FdmServer"; Path = "src/FdmServer/FdmServer.csproj" },
+            @{ Name = "FdmRouter"; Path = "src/FdmRouter/FdmRouter.csproj" },
+            @{ Name = "FdmAdmin";  Path = "src/FdmAdmin/FdmAdmin.csproj" },
+            @{ Name = "FdmClient"; Path = "src/FdmClient/FdmClient.csproj" }
+          )
+          New-Item -ItemType Directory -Force "dist" | Out-Null
+          foreach ($project in $projects) {
+            Write-Host "Building $($project.Name)"
+            msbuild $project.Path /t:Rebuild /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+            if ($LASTEXITCODE -ne 0) {
+              throw "MSBuild failed for $($project.Name) with exit code $LASTEXITCODE"
+            }
+            $exe = "src/$($project.Name)/bin/Release/$($project.Name).exe"
+            if (-not (Test-Path $exe)) {
+              throw "Expected executable was not produced: $exe"
+            }
+            Copy-Item $exe "dist/$($project.Name).exe"
+          }
+          Get-ChildItem dist/*.exe | Format-Table Name, Length
+
+      - name: Upload the four EXE files
+        uses: actions/upload-artifact@v4
+        with:
+          name: fdm-radmin-windows-exes
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
