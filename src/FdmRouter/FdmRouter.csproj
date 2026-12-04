@@ -4,7 +4,7 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{FDM00002-A111-4A11-8111-111111111111}</ProjectGuid>
+    <ProjectGuid>{00000002-A111-4A11-8111-111111111111}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>FdmRouter</RootNamespace>
     <AssemblyName>FdmRouter</AssemblyName>
